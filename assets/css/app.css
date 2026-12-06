@@ -212,8 +212,7 @@ main {
 }
 
 /* ---------- Nav ---------- */
-/* Plain, on the page. The current page is marked the way the app marks
-   things: the accent, and a small disc. */
+/* Plain, on the page. The current page is marked by the accent alone. */
 .nav { padding-block: var(--nav-pad); }
 .nav-in {
     display: flex;
@@ -246,15 +245,6 @@ main {
 }
 .links ul a:hover,
 .links ul a[aria-current="page"] { color: var(--accent); }
-.links ul a[aria-current="page"]::after {
-    content: "";
-    position: absolute;
-    left: 50%; bottom: .1rem;
-    width: 6px; height: 6px;
-    margin-left: -3px;
-    border-radius: 50%;
-    background: var(--accent);
-}
 
 .tog {
     display: none;
@@ -333,9 +323,8 @@ main {
 
 /* ---------- Hero ---------- */
 /* The 3D mark is the centrepiece. It sits whole on a disc in the field's
-   lighter step, the same stage the app gives its gauge, at the size the
-   scene was made for. The scene's own background is transparent, so the
-   field shows through. */
+   lighter step, the same stage the app gives its gauge. The canvas is
+   transparent, so the disc shows through. */
 .hero {
     --hero-h: clamp(500px, calc(100svh - 190px), 680px);
     display: grid;
@@ -366,42 +355,34 @@ main {
     position: absolute;
     inset: 6%;
 }
-/* The scene moves on its own, turning to follow the pointer. Nothing is
-   added to that here: it only eases in once it has painted. */
-.mark spline-viewer {
+/* The model is drawn by mark3d.js and turns to follow the pointer.
+   Nothing is added to that here: it only eases in once it has painted. */
+.mark canvas {
     position: absolute;
     inset: 0;
     width: 100%; height: 100%;
     opacity: 0;
     scale: .96;
     transition: opacity .6s ease, scale .9s var(--ease);
+    pointer-events: none;
+    filter: drop-shadow(0 22px 26px rgba(74, 33, 145, .26));
 }
-.mark.live spline-viewer { opacity: 1; scale: 1; }
+.mark.live canvas { opacity: 1; scale: 1; }
 
 /* The flat mark is the stand-in: what shows without script, and what
-   the script brings in if the scene is slow or never arrives. The two
-   are never on screen together. The scene's model is usually mid-turn
-   when it appears, so a cross-fade between them reads as a double
-   image; instead the flat mark leaves first and the scene follows.
-   It is sized and placed to sit where the model rests. */
+   the script brings in if the model cannot be drawn. The two are never
+   on screen together. */
 .mark-still {
     position: absolute;
     z-index: 1;
-    top: 49.3%; left: 59.5%;
-    width: 88%; height: auto;
+    top: 50%; left: 50%;
+    width: 74%; height: auto;
     translate: -50% -50%;
     pointer-events: none;
     transition: opacity .25s ease;
 }
 html.js .mark-still { opacity: 0; }
 html.js .mark.fallback .mark-still { opacity: 1; transition-duration: .5s; }
-html.js .mark.live .mark-still { opacity: 0; transition-duration: .25s; }
-.mark.fallback.live spline-viewer { transition-delay: .25s; }
-/* On a touch screen the scene has no pointer to follow, and a canvas
-   that takes touches would get in the way of scrolling the page. */
-@media (hover: none) {
-    .mark spline-viewer { pointer-events: none; }
-}
 
 /* ---------- Press ---------- */
 /* The logos are supplied white-on-transparent; here they are inverted
@@ -953,14 +934,6 @@ html.js .up.seen .dot, html.js .up.seen .dot-soft { scale: 1; opacity: 1; }
         letter-spacing: -0.05em;
         line-height: 1.08;
     }
-    /* Here the disc sits after the word. */
-    .links ul a[aria-current="page"]::after {
-        position: static;
-        display: inline-block;
-        width: .2em; height: .2em;
-        margin-left: .16em;
-        vertical-align: .08em;
-    }
     .links .btn { min-height: 62px; font-size: 1.2rem; }
 
     /* The words rise in, one after another. */
@@ -992,4 +965,28 @@ html.js .up.seen .dot, html.js .up.seen .dot-soft { scale: 1; opacity: 1; }
     .foot-grid { grid-template-columns: 1fr; gap: 1.75rem; }
     .badge { width: 48px; height: 48px; }
     .steps li { gap: .9rem; }
+}
+
+/* ---------- Continuous corners ---------- */
+/* Where the browser can draw them, corners are the app's: a curve that
+   eases into the straight edge instead of a quarter circle meeting it.
+   The shape tightens a corner, so each radius is opened up to keep the
+   same visual size. Elsewhere the plain radius above stands. Pills and
+   discs are already continuous and are left alone, and so are the
+   phones, whose bezel and screen corners are tuned as a pair. */
+@supports (corner-shape: squircle) {
+    :root {
+        --r-field: clamp(40px, 4.8vw, 62px);
+        --r-tile:  36px;
+    }
+    .field,
+    .device,
+    .links ul,
+    .links ul a,
+    .press a,
+    .f input,
+    .f textarea { corner-shape: squircle; }
+    .links ul a { border-radius: 16px; }
+    .press a { border-radius: 22px; }
+    .f input, .f textarea { border-radius: 24px; }
 }

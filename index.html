@@ -15,9 +15,7 @@
 <link rel="stylesheet" href="/assets/css/app.css">
 <script>document.documentElement.classList.add("js");</script>
 <script src="/assets/js/app.js" defer></script>
-<link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="preconnect" href="https://prod.spline.design" crossorigin>
-<script type="module" src="https://unpkg.com/@splinetool/viewer@1.10.53/build/spline-viewer.js"></script>
+<script src="/assets/js/mark3d.js" defer></script>
 </head>
 <body>
 
@@ -67,8 +65,8 @@
 
       <div class="mark up" id="mark" style="--d:.1s">
         <div class="mark-stage">
-          <spline-viewer url="https://prod.spline.design/VUBT7xxQ3qdPOztO/scene.splinecode" aria-label="Interactive 3D OCRadar logo"></spline-viewer>
-          <img class="mark-still" src="/assets/img/OCRadarLogo.png" alt="" width="500" height="500" fetchpriority="high">
+          <canvas role="img" aria-label="3D OCRadar logo"></canvas>
+          <img class="mark-still" src="/assets/img/mark.svg" alt="" width="512" height="512">
         </div>
       </div>
     </div>

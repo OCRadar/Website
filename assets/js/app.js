@@ -51,37 +51,6 @@
         }
     }
 
-    /* 3D mark */
-    const mark = document.getElementById("mark");
-    if (mark) {
-        const viewer = mark.querySelector("spline-viewer");
-        if (viewer) {
-            const live = () => mark.classList.add("live");
-            viewer.addEventListener("load-complete", live);
-            // Not every build fires that event, so also watch the canvas.
-            // The viewer keeps it hidden until the scene has painted, so
-            // "visible" is the signal; a canvas merely existing is not.
-            let n = 0;
-            const poll = setInterval(() => {
-                const cv = viewer.shadowRoot && viewer.shadowRoot.querySelector("canvas");
-                if (cv && cv.style.visibility === "visible") {
-                    live();
-                    clearInterval(poll);
-                } else if (++n > 200) {
-                    clearInterval(poll);
-                }
-            }, 150);
-            // A scene that is ready quickly simply eases in on its empty
-            // stage. One that is slow, or never arrives, gets the flat
-            // mark in its place after a short wait.
-            setTimeout(() => {
-                if (!mark.classList.contains("live")) mark.classList.add("fallback");
-            }, 1600);
-        } else {
-            mark.classList.add("fallback");
-        }
-    }
-
     /* Device screenshots */
     const device = document.getElementById("device");
     if (device) {
