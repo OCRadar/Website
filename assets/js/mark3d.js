@@ -23,8 +23,8 @@
     const MOUTH = 38 * DEG;                 // the opening, each side of the axis
     const OFF = [15, -3];                   // moves the optical centre to the origin
     const HALF = 25;                        // half the model's depth
-    const CORNER = 12;                      // rounding of each piece's corners, seen from the front
-    const FILLET = 9;                       // rounding where a face meets a wall
+    const CORNER = 14;                      // rounding of each piece's corners, seen from the front
+    const FILLET = 12;                      // rounding where a face meets a wall
     const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
     const PARTS = [
         { r0: 131, r1: 187, stops: ["#F7B490", "#A862BA", "#6431C8"] },
@@ -112,16 +112,34 @@
         const line = outline(part.r0, part.r1);
         const n = line.length;
         // Rows from the back face round to the front face. Each row is
-        // the outline, drawn in a little where the fillet turns.
-        const rows = [];
-        const STEPS = 7;
-        for (let i = 0; i <= STEPS; i++) {
-            const a = (1 - i / STEPS) * Math.PI / 2;
-            rows.push([FILLET * (1 - Math.cos(a)), -(HALF - FILLET) - FILLET * Math.sin(a), Math.cos(a), -Math.sin(a)]);
+        // the outline, drawn in a little where the fillet turns. The
+        // fillet is not a quarter circle: its turn eases in and out, so
+        // the curve leaves the wall and joins the face with no sudden
+        // change in curvature, and no line shows where they meet.
+        const STEPS = 14;
+        const ease = (s) => s * s * (3 - 2 * s);
+        const prof = [[0, 0, 0]];           // [inset, rise, turn] along the fillet
+        {
+            const SUB = 30, FINE = STEPS * SUB;
+            let inset = 0, rise = 0;
+            for (let i = 1; i <= FINE; i++) {
+                const a = ease((i - 0.5) / FINE) * Math.PI / 2;
+                inset += Math.sin(a);
+                rise += Math.cos(a);
+                if (i % SUB === 0) {
+                    prof.push([inset, rise, ease(i / FINE) * Math.PI / 2]);
+                }
+            }
+            const k = FILLET / inset;
+            for (const q of prof) { q[0] *= k; q[1] *= k; }
         }
-        for (let i = 0; i <= STEPS; i++) {
-            const a = (i / STEPS) * Math.PI / 2;
-            rows.push([FILLET * (1 - Math.cos(a)), (HALF - FILLET) + FILLET * Math.sin(a), Math.cos(a), Math.sin(a)]);
+        const rows = [];
+        for (let i = prof.length - 1; i >= 0; i--) {
+            const [inset, rise, a] = prof[i];
+            rows.push([inset, -(HALF - FILLET) - rise, Math.cos(a), -Math.sin(a)]);
+        }
+        for (const [inset, rise, a] of prof) {
+            rows.push([inset, (HALF - FILLET) + rise, Math.cos(a), Math.sin(a)]);
         }
         const v = [];
         const idx = [];
@@ -186,12 +204,12 @@
             vec3 shade = mix(col * col * 1.06, vec3(0.30, 0.15, 0.58), 0.16);
             vec3 c = mix(shade, col, light);
             // A broad, soft sheen on the edges that face the light.
-            c += vec3(1.0, 0.96, 0.94) * pow(wrap, 5.0) * 0.11 * (1.0 - 0.75 * smoothstep(0.90, 1.0, vFront));
+            c += vec3(1.0, 0.96, 0.94) * pow(wrap, 5.0) * 0.11 * (1.0 - 0.75 * smoothstep(0.0, 1.0, vFront));
             // Lilac light bounced up from the stage beneath.
             c += vec3(0.62, 0.50, 0.90) * max(-n.y, 0.0) * 0.10;
             // The walls deepen toward the back, where the pieces sit close.
             float depth = clamp((uHalf - vObj.z) / (2.0 * uHalf), 0.0, 1.0);
-            float wallness = 1.0 - smoothstep(0.2, 0.9, abs(vFront));
+            float wallness = 1.0 - smoothstep(0.0, 1.0, abs(vFront));
             c *= 1.0 - 0.22 * wallness * depth;
             gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         }`;
